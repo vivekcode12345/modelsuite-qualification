@@ -19,6 +19,17 @@ const TaskCard = ({ task, showClaimButton = false, onClaimed }) => {
     }
   };
 
+  
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }); 
+  };
+
   return (
     <div className="bg-bg-card border border-border rounded-xl p-5 flex flex-col gap-3 hover:border-border-light hover:-translate-y-0.5 transition-all cursor-default">
 
@@ -41,7 +52,8 @@ const TaskCard = ({ task, showClaimButton = false, onClaimed }) => {
       <div className="flex items-center justify-between flex-wrap gap-2 mt-auto">
         
         <span className="text-[12px] text-text-faint">
-          {task.dueDate ? `Due: ${task.dueDate}` : 'No due date'}
+          {/*  formatDate function have been added */}
+          {task.dueDate ? `Due: ${formatDate(task.dueDate)}` : 'No due date'}
         </span>
         {task.createdBy?.name && (
           <span className="text-[12px] text-text-faint">By {task.createdBy.name}</span>

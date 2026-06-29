@@ -9,6 +9,11 @@ const REVIEW_STATUS_CLASS = {
 const SubmissionReviewModal = ({ submission, onClose, onReviewed }) => {
 
   const handleReview = async (status) => {
+    const message = `Are you sure you want to ${status.toLowerCase()} this submission?`;
+    if (!window.confirm(message)) {
+      return; 
+    }
+
     try {
       await reviewSubmission(submission._id, status);
       onReviewed();

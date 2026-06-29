@@ -5,12 +5,26 @@
 // @access Admin
 const getAllTasks = async (req, res) => {
   try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const totalTasks = await Task.countDocuments({});
+
     const tasks = await Task.find({})
       .populate('assignedTo', 'name email')
       .populate('createdBy', 'name')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)  // Itne tasks chhod do
+      .limit(limit); // Sirf itne hi tasks lekar aao
 
-    res.json(tasks);
+    // 
+    res.json({
+      tasks,
+      currentPage: page,
+      totalPages: Math.ceil(totalTasks / limit),
+      totalTasks
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -37,8 +51,24 @@ const getTaskById = async (req, res) => {
 // @desc  Create a task
 // @route POST /api/tasks
 // @access Admin
+
 const createTask = async (req, res) => {
   const { title, description, status, assignedTo, dueDate } = req.body;
+
+  // 🌟 Validation Check 1:
+  if (!title || title.trim() === "") {
+    return res.status(400).json({ message: "Task title is required and cannot be empty." });
+  }
+
+  // 🌟 Validation Check 2 :
+  if (dueDate) {
+    const selectedDate = new Date(dueDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Set to midnight for accurate comparison
+    if (selectedDate < today) {
+      return res.status(400).json({ message: "Due date cannot be in the past." });
+    }
+  }
 
   try {
     const task = await Task.create({
