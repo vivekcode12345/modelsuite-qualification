@@ -26,6 +26,13 @@ const AdminDashboard = () => {
   const [editTask, setEditTask]     = useState(null);
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter]);
 
   const loadTasks = async () => {
     try {
@@ -39,11 +46,14 @@ const AdminDashboard = () => {
   // eslint-disable-next-line
   useEffect(() => { loadTasks(); }, []);
 
+  // 🌟 FIX: Backend agar object bhej raha hai toh uske andar se tasks array nikalne ke liye check
+  const tasksArray = Array.isArray(tasks) ? tasks : (tasks?.tasks || []);
+
   const stats = {
-    total:     tasks.length,
-    open:      tasks.filter((t) => t.status === 'Open').length,
-    submitted: tasks.filter((t) => t.status === 'Submitted').length,
-    approved:  tasks.filter((t) => t.status === 'Approved').length,
+    total:     tasksArray.length,
+    open:      tasksArray.filter((t) => t.status === 'Open').length,
+    submitted: tasksArray.filter((t) => t.status === 'Submitted').length,
+    approved:  tasksArray.filter((t) => t.status === 'Approved').length,
   };
 
   const statCards = [
@@ -53,14 +63,25 @@ const AdminDashboard = () => {
     { label: 'Approved',    value: stats.approved,  colorClass: 'stat-card-green',   valueColor: '#34D399' },
   ];
 
-  /* Filter tasks */
-  const filteredTasks = tasks.filter((t) => {
+  /* Filter tasks using safe tasksArray */
+  const filteredTasks = tasksArray.filter((t) => {
     const matchSearch = !search ||
       t.title?.toLowerCase().includes(search.toLowerCase()) ||
       t.assignedTo?.name?.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'All' || t.status === statusFilter;
     return matchSearch && matchStatus;
   });
+
+  /* Pagination */
+  const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedTasks = filteredTasks.slice(startIndex, startIndex + itemsPerPage);
+
+  const goToPage = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
 
   return (
     <div className="flex min-h-screen" style={{ background: '#050505' }}>
@@ -156,7 +177,15 @@ const AdminDashboard = () => {
             </div>
           </div>
 
-          <TasksTable tasks={filteredTasks} onEdit={setEditTask} onRefresh={loadTasks} />
+          <TasksTable
+            tasks={paginatedTasks}
+            onEdit={setEditTask}
+            onRefresh={loadTasks}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+            totalFiltered={filteredTasks.length}
+          />
         </div>
       </main>
 

@@ -41,9 +41,13 @@ const STATUS_CLASS = {
   Rejected:  'status-badge-Rejected',
 };
 
-const TasksTable = ({ tasks, onEdit, onRefresh }) => {
+const TasksTable = ({ tasks, onEdit, onRefresh, currentPage, totalPages, onPageChange, totalFiltered }) => {
 
+  // 🌟 FIX: Added window.confirm to ask before deleting a task
   const handleDelete = async (id) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this task?");
+    if (!confirmDelete) return; // Agar 'Cancel' dabaya toh yahin ruk jao
+
     try {
       await deleteTask(id);
       onRefresh();
@@ -65,98 +69,137 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
     );
   }
 
+  const startItem = totalFiltered === 0 ? 0 : (currentPage - 1) * 10 + 1;
+  const endItem = Math.min(currentPage * 10, totalFiltered);
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" style={{ fontSize: '13.5px' }}>
-        <thead>
-          <tr>
-            <th className="table-th">Title</th>
-            <th className="table-th">Status</th>
-            <th className="table-th">Assigned To</th>
-            <th className="table-th">Due Date</th>
-            <th className="table-th">Created</th>
-            <th className="table-th">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tasks.map((task, i) => (
-            <tr key={task._id}
-              className="table-row table-row-animate"
-              style={{ animationDelay: `${i * 0.05}s` }}>
-
-              {/* Title + description */}
-              <td className="table-td" style={{ maxWidth: '260px' }}>
-                <span className="block font-semibold truncate"
-                  style={{ color: '#E5E2E1', fontFamily: 'Inter, sans-serif', marginBottom: '2px' }}>
-                  {task.title || '—'}
-                </span>
-                {task.description && (
-                  <span className="block truncate" style={{ color: '#4B5563', fontSize: '12px', maxWidth: '240px' }}>
-                    {task.description}
-                  </span>
-                )}
-              </td>
-
-              {/* Status badge */}
-              <td className="table-td">
-                <span className={`inline-block px-2.5 py-[3px] rounded-full text-[11.5px] font-medium ${STATUS_CLASS[task.status] || 'status-badge-Open'}`}
-                  style={{ fontFamily: 'Inter, sans-serif' }}>
-                  {task.status || '—'}
-                </span>
-              </td>
-
-              {/* Assigned to */}
-              <td className="table-td" style={{ whiteSpace: 'nowrap' }}>
-                {task.assignedTo ? (
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-                      style={{
-                        width: '26px', height: '26px', borderRadius: '50%',
-                        background: getAvatarGradient(task.assignedTo.name || ''),
-                        fontFamily: 'Inter, sans-serif',
-                      }}>
-                      {task.assignedTo.name?.[0]?.toUpperCase()}
-                    </div>
-                    <span style={{ color: '#E5E2E1' }}>{task.assignedTo.name}</span>
-                  </div>
-                ) : (
-                  <span style={{ color: '#4B5563', fontSize: '13px' }}>Unassigned</span>
-                )}
-              </td>
-
-              {/* Due date */}
-              <td className="table-td" style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>
-                {fmtDate(task.dueDate)}
-              </td>
-
-              {/* Created */}
-              <td className="table-td" style={{ color: '#4B5563', whiteSpace: 'nowrap', fontSize: '12.5px' }}>
-                {fmtDate(task.createdAt)}
-              </td>
-
-              {/* Actions */}
-              <td className="table-td">
-                <div className="flex gap-1.5">
-                  <button
-                    onClick={() => onEdit(task)}
-                    title="Edit task"
-                    className="action-btn action-btn-edit">
-                    <IconEdit />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(task._id)}
-                    title="Delete task"
-                    className="action-btn action-btn-delete">
-                    <IconDelete />
-                  </button>
-                </div>
-              </td>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse" style={{ fontSize: '13.5px' }}>
+          <thead>
+            <tr>
+              <th className="table-th">Title</th>
+              <th className="table-th">Status</th>
+              <th className="table-th">Assigned To</th>
+              <th className="table-th">Due Date</th>
+              <th className="table-th">Created</th>
+              <th className="table-th">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {tasks.map((task, i) => (
+              <tr key={task._id}
+                className="table-row table-row-animate"
+                style={{ animationDelay: `${i * 0.05}s` }}>
+
+                {/* Title + description */}
+                <td className="table-td" style={{ maxWidth: '260px' }}>
+                  <span className="block font-semibold truncate"
+                    style={{ color: '#E5E2E1', fontFamily: 'Inter, sans-serif', marginBottom: '2px' }}>
+                    {task.title || '—'}
+                  </span>
+                  {task.description && (
+                    <span className="block truncate" style={{ color: '#4B5563', fontSize: '12px', maxWidth: '240px' }}>
+                      {task.description}
+                    </span>
+                  )}
+                </td>
+
+                {/* Status badge */}
+                <td className="table-td">
+                  <span className={`inline-block px-2.5 py-[3px] rounded-full text-[11.5px] font-medium ${STATUS_CLASS[task.status] || 'status-badge-Open'}`}
+                    style={{ fontFamily: 'Inter, sans-serif' }}>
+                    {task.status || '—'}
+                  </span>
+                </td>
+
+                {/* Assigned to */}
+                <td className="table-td" style={{ whiteSpace: 'nowrap' }}>
+                  {task.assignedTo ? (
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                        style={{
+                          width: '26px', height: '26px', borderRadius: '50%',
+                          background: getAvatarGradient(task.assignedTo.name || ''),
+                          fontFamily: 'Inter, sans-serif',
+                        }}>
+                        {task.assignedTo.name?.[0]?.toUpperCase()}
+                      </div>
+                      <span style={{ color: '#E5E2E1' }}>{task.assignedTo.name}</span>
+                    </div>
+                  ) : (
+                    <span style={{ color: '#4B5563', fontSize: '13px' }}>Unassigned</span>
+                  )}
+                </td>
+
+                {/* Due date */}
+                <td className="table-td" style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>
+                  {fmtDate(task.dueDate)}
+                </td>
+
+                {/* Created */}
+                <td className="table-td" style={{ color: '#4B5563', whiteSpace: 'nowrap', fontSize: '12.5px' }}>
+                  {fmtDate(task.createdAt)}
+                </td>
+
+                {/* Actions */}
+                <td className="table-td">
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => onEdit(task)}
+                      title="Edit task"
+                      className="action-btn action-btn-edit">
+                      <IconEdit />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(task._id)}
+                      title="Delete task"
+                      className="action-btn action-btn-delete">
+                      <IconDelete />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between"
+          style={{
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+            padding: '16px 20px',
+            marginTop: '0'
+          }}>
+          <span className="pagination-info">
+            Showing {startItem}–{endItem} of {totalFiltered} tasks
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onPageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="pagination-btn">
+              ← Previous
+            </button>
+
+            <span className="pagination-info" style={{ padding: '0 8px' }}>
+              {currentPage} / {totalPages}
+            </span>
+
+            <button
+              onClick={() => onPageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="pagination-btn">
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
